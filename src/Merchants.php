@@ -24,14 +24,35 @@ final class Merchants
      * @return array<string, mixed>
      * @throws PlaidlyException
      */
-    public function register(string $name, ?string $webhookUrl = null): array
-    {
+    public function register(
+        string $name,
+        ?string $webhookUrl = null,
+        bool $sandbox = false,
+        ?string $idempotencyKey = null,
+    ): array {
         $body = ['name' => $name];
         if ($webhookUrl !== null) {
             $body['webhook_url'] = $webhookUrl;
         }
+        if ($sandbox) {
+            $body['sandbox'] = true;
+        }
+        if ($idempotencyKey !== null && $idempotencyKey !== '') {
+            $body['idempotency_key'] = $idempotencyKey;
+        }
 
         return $this->http->post('/v1/merchants', $body);
+    }
+
+    /**
+     * Register a sandbox merchant without requiring a human browser auth flow.
+     *
+     * @return array<string, mixed>
+     * @throws PlaidlyException
+     */
+    public function registerSandbox(string $name, ?string $webhookUrl = null, ?string $idempotencyKey = null): array
+    {
+        return $this->register($name, $webhookUrl, true, $idempotencyKey);
     }
 
     /**

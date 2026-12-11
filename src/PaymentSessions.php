@@ -113,4 +113,15 @@ final class PaymentSessions
     {
         return $this->http->post('/v1/payment_sessions/' . rawurlencode($sessionId) . '/simulate');
     }
+
+    /**
+     * Fetch a session receipt. Public endpoint used after successful payment.
+     *
+     * @return array<string, mixed>
+     * @throws PlaidlyException
+     */
+    public function receipt(string $sessionId): array
+    {
+        return $this->http->get('/v1/payment_sessions/' . rawurlencode($sessionId) . '/receipt');
+    }
 }

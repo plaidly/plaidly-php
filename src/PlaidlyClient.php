@@ -32,6 +32,7 @@ final class PlaidlyClient
     public readonly PaymentMethods $paymentMethods;
     public readonly Rates $rates;
     public readonly Sandbox $sandbox;
+    public readonly AgentSandbox $agentSandbox;
 
     private readonly HttpClientInterface $http;
 
@@ -59,5 +60,6 @@ final class PlaidlyClient
         $this->paymentMethods  = new PaymentMethods($this->http);
         $this->rates           = new Rates($this->http);
         $this->sandbox         = new Sandbox($this->http);
+        $this->agentSandbox    = new AgentSandbox($this->merchants, $this->paymentSessions);
     }
 }

@@ -53,7 +53,7 @@ final class Webhook
             return false;
         }
 
-        [$timestamp, $provided] = $parsed;
+        [$timestamp, $signatures] = $parsed;
 
         if ($tolerance > 0) {
             $now ??= time();
@@ -64,18 +64,45 @@ final class Webhook
 
         $expected = hash_hmac('sha256', $timestamp . '.' . $payload, $secret);
 
-        return hash_equals($expected, $provided);
+        foreach ($signatures as $provided) {
+            if (hash_equals($expected, $provided)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Verify an incoming webhook against an old/new signing-key rotation window.
+     *
+     * @param list<string> $secrets Accepted secrets in preferred order, e.g. new then old.
+     */
+    public static function verifySignatureAny(
+        string $payload,
+        string $signature,
+        array $secrets,
+        int $tolerance = self::DEFAULT_TOLERANCE,
+        ?int $now = null,
+    ): bool {
+        foreach ($secrets as $secret) {
+            if (self::verifySignature($payload, $signature, $secret, $tolerance, $now)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
      * Parse a "t=<unix>,v1=<hex>" signature header.
      *
-     * @return array{0: int, 1: string}|null [timestamp, v1Hex] or null if malformed.
+     * @return array{0: int, 1: list<string>}|null [timestamp, v1Hex candidates] or null if malformed.
      */
     private static function parse(string $signature): ?array
     {
         $timestamp = null;
-        $v1 = null;
+        $v1 = [];
 
         foreach (explode(',', $signature) as $part) {
             $pair = explode('=', trim($part), 2);
@@ -85,12 +112,12 @@ final class Webhook
             [$key, $value] = $pair;
             if ($key === 't' && ctype_digit($value)) {
                 $timestamp = (int) $value;
-            } elseif ($key === 'v1' && $value !== '') {
-                $v1 = $value;
+            } elseif ($key === 'v1' && $value !== '' && ctype_xdigit($value)) {
+                $v1[] = $value;
             }
         }
 
-        if ($timestamp === null || $v1 === null) {
+        if ($timestamp === null || $v1 === []) {
             return null;
         }
 

@@ -91,6 +91,16 @@ final class PlaidlyClientTest extends TestCase
     }
 
     #[Test]
+    public function receiptUsesReceiptPath(): void
+    {
+        $http = new RecordingHttpClient();
+        $this->client($http)->paymentSessions->receipt('ps 1');
+
+        self::assertSame('GET', $http->lastCall()['method']);
+        self::assertSame('/v1/payment_sessions/ps%201/receipt', $http->lastCall()['path']);
+    }
+
+    #[Test]
     public function createDemoOmitsNullFields(): void
     {
         $http = new RecordingHttpClient();
@@ -120,6 +130,25 @@ final class PlaidlyClientTest extends TestCase
         $call = $http->lastCall();
         self::assertSame('/v1/merchants', $call['path']);
         self::assertSame(['name' => 'Acme', 'webhook_url' => 'https://acme.test/hook'], $call['body']);
+    }
+
+    #[Test]
+    public function registerSandboxMerchantSendsSandboxAndIdempotency(): void
+    {
+        $http = new RecordingHttpClient();
+        $this->client($http)->merchants->registerSandbox('Agent Store', 'https://agent.test/hook', 'idem-1');
+
+        $call = $http->lastCall();
+        self::assertSame('/v1/merchants', $call['path']);
+        self::assertSame(
+            [
+                'name' => 'Agent Store',
+                'webhook_url' => 'https://agent.test/hook',
+                'sandbox' => true,
+                'idempotency_key' => 'idem-1',
+            ],
+            $call['body'],
+        );
     }
 
     #[Test]
@@ -201,5 +230,28 @@ final class PlaidlyClientTest extends TestCase
 
         self::assertSame('/v1/sandbox/faucets', $http->lastCall()['path']);
         self::assertSame('https://faucet.test', $faucets['ethereum:testnet']);
+    }
+
+    #[Test]
+    public function agentSandboxCreatesDemoSimulatesPollsAndFetchesReceipt(): void
+    {
+        $http = (new RecordingHttpClient())->willReturnMany([
+            ['session_id' => 'ps_demo', 'status' => 'pending'],
+            ['session_id' => 'ps_demo', 'status' => 'pending'],
+            ['session_id' => 'ps_demo', 'status' => 'pending'],
+            ['session_id' => 'ps_demo', 'status' => 'completed'],
+            ['receipt_id' => 'rcpt_1'],
+        ]);
+
+        $result = $this->client($http)->agentSandbox->createDemoAndSettle(intervalMicroseconds: 0);
+
+        self::assertSame('ps_demo', $result['demo_session']['session_id']);
+        self::assertSame('completed', $result['terminal_session']['status']);
+        self::assertSame('rcpt_1', $result['receipt']['receipt_id']);
+        self::assertSame('/v1/payment_sessions/demo', $http->calls[0]['path']);
+        self::assertSame('/v1/payment_sessions/ps_demo/simulate', $http->calls[1]['path']);
+        self::assertSame('/v1/payment_sessions/ps_demo', $http->calls[2]['path']);
+        self::assertSame('/v1/payment_sessions/ps_demo', $http->calls[3]['path']);
+        self::assertSame('/v1/payment_sessions/ps_demo/receipt', $http->calls[4]['path']);
     }
 }

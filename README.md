@@ -104,6 +104,16 @@ $event = json_decode($payload, true);
 http_response_code(204);
 ```
 
+During webhook-secret rotation, accept the new and previous secret for a short
+window:
+
+```php
+$valid = Webhook::verifySignatureAny($payload, $signature, [
+    $_ENV['PLAIDLY_WEBHOOK_SECRET_NEW'],
+    $_ENV['PLAIDLY_WEBHOOK_SECRET_OLD'],
+]);
+```
+
 ## Error handling
 
 Non-2xx responses throw typed exceptions, all extending
