@@ -173,4 +173,15 @@ final class WebhookTest extends TestCase
             ),
         );
     }
+
+    #[Test]
+    public function acceptsBothSecretsWhileARotationOverlaps(): void
+    {
+        $old = hash_hmac('sha256', self::TIMESTAMP . '.' . self::PAYLOAD, 'old');
+        $header = $this->header() . ',v1=' . $old;
+
+        self::assertTrue(Webhook::verifySignature(self::PAYLOAD, $header, self::SECRET, tolerance: 0));
+        self::assertTrue(Webhook::verifySignature(self::PAYLOAD, $header, 'old', tolerance: 0));
+        self::assertFalse(Webhook::verifySignature(self::PAYLOAD, $header, 'other', tolerance: 0));
+    }
 }

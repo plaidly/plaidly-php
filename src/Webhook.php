@@ -64,18 +64,24 @@ final class Webhook
 
         $expected = hash_hmac('sha256', $timestamp . '.' . $payload, $secret);
 
-        return hash_equals($expected, $provided);
+        foreach ($provided as $value) {
+            if (hash_equals($expected, $value)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
      * Parse a "t=<unix>,v1=<hex>" signature header.
      *
-     * @return array{0: int, 1: string}|null [timestamp, v1Hex] or null if malformed.
+     * @return array{0: int, 1: list<string>}|null [timestamp, v1Hexes] or null if malformed.
      */
     private static function parse(string $signature): ?array
     {
         $timestamp = null;
-        $v1 = null;
+        $v1 = [];
 
         foreach (explode(',', $signature) as $part) {
             $pair = explode('=', trim($part), 2);
@@ -86,11 +92,11 @@ final class Webhook
             if ($key === 't' && ctype_digit($value)) {
                 $timestamp = (int) $value;
             } elseif ($key === 'v1' && $value !== '') {
-                $v1 = $value;
+                $v1[] = $value;
             }
         }
 
-        if ($timestamp === null || $v1 === null) {
+        if ($timestamp === null || $v1 === []) {
             return null;
         }
 
