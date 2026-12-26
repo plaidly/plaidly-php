@@ -73,8 +73,9 @@ $me = $client->merchants->me();
 $payout = $client->payouts->create(
     destinationAddress: '0xabc...',
     amount: 25.0,
+    chain: 'ethereum',
     tokenSymbol: 'ETH',
-    network: 'ethereum',
+    network: 'testnet',
 );
 ```
 

@@ -145,7 +145,7 @@ final class PlaidlyClientTest extends TestCase
     public function payoutSendsContractBody(): void
     {
         $http = new RecordingHttpClient();
-        $this->client($http)->payouts->create('0xdef', 12.5, 'ETH', 'ethereum');
+        $this->client($http)->payouts->create('0xdef', 12.5, 'ethereum', 'ETH', 'testnet');
 
         $call = $http->lastCall();
         self::assertSame('/v1/payouts', $call['path']);
@@ -153,8 +153,9 @@ final class PlaidlyClientTest extends TestCase
             [
                 'destination_address' => '0xdef',
                 'amount'              => 12.5,
+                'chain'               => 'ethereum',
                 'token_symbol'        => 'ETH',
-                'network'             => 'ethereum',
+                'network'             => 'testnet',
             ],
             $call['body'],
         );
