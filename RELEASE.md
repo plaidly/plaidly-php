@@ -26,17 +26,17 @@ Two workflows back this:
 ## Cutting a release
 
 ```bash
-git tag v0.2.1
+git tag v0.3.0
 git push origin main --tags
 ```
 
 The **Release** workflow gates the tag on tests, then Packagist publishes
-`v0.2.1`: <https://packagist.org/packages/plaidly/plaidly-php>.
+`v0.3.0`: <https://packagist.org/packages/plaidly/plaidly-php>.
 
 Install/verify:
 
 ```bash
-composer require plaidly/plaidly-php:^0.2
+composer require plaidly/plaidly-php:^0.3
 ```
 
 Tags are immutable once Packagist indexes them — bump the patch rather than

@@ -28,7 +28,7 @@ $session = $client->paymentSessions->create(
     expiresIn: '15m',
     chain: 'ethereum',
     token: 'USDC',
-    network: 'mainnet',
+    network: 'testnet',
     metadata: ['order_id' => 'A-1'],
 );
 
@@ -78,6 +78,11 @@ $payout = $client->payouts->create(
     network: 'testnet',
 );
 ```
+
+### Upgrading to 0.3
+
+`payouts->create` takes `chain` before the token, and `network` is only
+`testnet` or `mainnet`. A chain name in `network` is not accepted.
 
 ## Webhook verification
 

@@ -24,7 +24,7 @@ namespace Plaidly;
  */
 final class PlaidlyClient
 {
-    public const VERSION = '1.0.0';
+    public const VERSION = '0.3.0';
 
     public readonly PaymentSessions $paymentSessions;
     public readonly Merchants $merchants;
